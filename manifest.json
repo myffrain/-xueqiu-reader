@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "雪球朗读助手",
+  "version": "1.0.0",
+  "description": "朗读雪球网长文和讨论区内容，支持播放/暂停、快进快退5秒、语速调节",
+  "author": "WorkBuddy",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.xueqiu.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "雪球朗读助手",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.xueqiu.com/*"],
+      "js": ["content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background/background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "minimum_chrome_version": "88"
+}

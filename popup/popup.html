@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>雪球朗读助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 头部 -->
+    <header class="header">
+      <span class="logo">🔊</span>
+      <h1 class="title">雪球朗读助手</h1>
+    </header>
+
+    <!-- 状态指示 -->
+    <div class="status-bar" id="statusBar">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">就绪</span>
+    </div>
+
+    <!-- 内容预览区（点击查看全文） -->
+    <div class="content-section" id="contentSection">
+      <div class="content-type-badge" id="contentTypeBadge"></div>
+      <div class="content-title" id="contentTitle">--</div>
+      <div class="content-preview" id="contentPreview">
+        请在雪球网文章或讨论页面打开此插件
+      </div>
+      <div class="content-expand" id="contentExpand">📄 点击查看全文</div>
+    </div>
+
+    <!-- 全文展示面板 -->
+    <div class="fulltext-panel" id="fulltextPanel" style="display:none">
+      <div class="fulltext-header">
+        <span class="fulltext-title" id="fulltextTitle"></span>
+        <button class="fulltext-close" id="fulltextClose">✕</button>
+      </div>
+      <div class="fulltext-body" id="fulltextBody"></div>
+    </div>
+
+    <!-- 主控制按钮 -->
+    <div class="controls">
+      <button class="ctrl-btn skip-btn" id="btnSkipBackward" title="快退 5 秒" disabled>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+        <span class="btn-label">快退5s</span>
+      </button>
+
+      <button class="ctrl-btn play-btn" id="btnPlayPause" disabled>
+        <svg id="iconPlay" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5,3 19,12 5,21"></polygon>
+        </svg>
+        <svg id="iconPause" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+          <rect x="5" y="3" width="5" height="18"></rect>
+          <rect x="14" y="3" width="5" height="18"></rect>
+        </svg>
+        <span class="btn-label" id="playLabel">朗读</span>
+      </button>
+
+      <button class="ctrl-btn skip-btn" id="btnSkipForward" title="快进 5 秒" disabled>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span class="btn-label">快进5s</span>
+      </button>
+    </div>
+
+    <!-- 可拖拽进度条 -->
+    <div class="progress-section">
+      <input type="range" class="seek-bar" id="seekBar" min="0" max="100" value="0" step="0.1" disabled>
+      <div class="progress-info">
+        <span class="progress-text" id="progressText">0%</span>
+        <span class="sentence-info" id="sentenceInfo"></span>
+      </div>
+    </div>
+
+    <!-- 音色选择 -->
+    <div class="voice-section" id="voiceSection">
+      <span class="voice-section-label">音色</span>
+      <div class="voice-options" id="voiceOptions">
+        <button class="voice-option active" data-voice="xiaoxiao" id="voiceXiaoxiao">
+          <span class="voice-icon">👧</span>
+          <span class="voice-option-label">晓晓</span>
+        </button>
+        <button class="voice-option" data-voice="yunyang" id="voiceYunyang">
+          <span class="voice-icon">👨</span>
+          <span class="voice-option-label">云扬</span>
+        </button>
+        <button class="voice-option" data-voice="xiaohan" id="voiceXiaohan">
+          <span class="voice-icon">👩</span>
+          <span class="voice-option-label">晓涵</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 语速调节 -->
+    <div class="rate-section">
+      <span class="rate-label">语速</span>
+      <span class="rate-slow">0.5x</span>
+      <input type="range" class="rate-slider" id="rateSlider" min="0.5" max="2.0" step="0.1" value="1.0">
+      <span class="rate-fast">2.0x</span>
+      <span class="rate-value" id="rateValue">1.0x</span>
+    </div>
+
+    <!-- 停止按钮 -->
+    <button class="stop-btn" id="btnStop" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+      </svg>
+      停止朗读
+    </button>
+
+    <!-- 无内容提示 -->
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="empty-icon">📭</div>
+      <p class="empty-text">当前页面无可朗读内容</p>
+      <p class="empty-hint">请在雪球网的文章详情页或个股讨论页使用</p>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
