@@ -21,6 +21,7 @@
   let isPaused = false;
   let speechRate = DEFAULT_RATE;
   let speechPitch = 1.0;
+  let savedVoiceId = null;   // 保存的音色预设 ID
   let currentSentenceIdx = 0;
   let sentences = [];
   let sentenceCharOffsets = [];
@@ -35,10 +36,21 @@
     if (typeof speechSynthesis === 'undefined') return;
     synth = speechSynthesis;
 
+    // 从 storage 加载保存的语速和音色
+    chrome.storage.local.get(['xueqiu_reader_settings'], (result) => {
+      const s = result.xueqiu_reader_settings;
+      if (s) {
+        if (s.rate) speechRate = s.rate;
+        if (s.voice) savedVoiceId = s.voice;
+        applyVoicePreference();
+      }
+    });
+
     const loadVoices = () => {
       const voices = synth.getVoices();
       if (voices.length > 0) {
         selectedVoice = selectBestVoice(voices);
+        applyVoicePreference();
       }
     };
     loadVoices();
@@ -69,6 +81,17 @@
   function refreshVoice() {
     const voices = synth.getVoices();
     if (voices.length > 0) selectedVoice = selectBestVoice(voices);
+    applyVoicePreference();
+  }
+
+  /** 如果 storage 中有保存的音色预设，覆盖默认选择 */
+  function applyVoicePreference() {
+    if (!savedVoiceId) return;
+    const preset = VOICE_PRESETS[savedVoiceId];
+    if (!preset) return;
+    const voices = synth.getVoices();
+    const voice = voices.find(v => preset.namePattern.test(v.name));
+    if (voice) selectedVoice = voice;
   }
 
   // ========== 音色预设 ==========
@@ -103,6 +126,7 @@
     const voice = voices.find(v => preset.namePattern.test(v.name));
     if (!voice) return false;
     selectedVoice = voice;
+    savedVoiceId = presetId;
     if (isReading && !isPaused && sentences.length > 0) {
       const offset = getCurrentGlobalOffset();
       synth.cancel();
