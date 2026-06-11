@@ -32,6 +32,8 @@
   const $fulltextTitle = document.getElementById('fulltextTitle');
   const $fulltextBody = document.getElementById('fulltextBody');
   const $fulltextClose = document.getElementById('fulltextClose');
+  const $btnSave = document.getElementById('btnSave');
+  const $saveLabel = document.getElementById('saveLabel');
 
   let currentState = null;
   let activeTabId = null;
@@ -54,10 +56,16 @@
         return;
       }
       activeTabId = tabs[0].id;
+      // 先加载保存的设置
+      loadSavedSettings();
       // 查询 content script 状态
       sendToContent({ action: 'getState' })
         .then(state => {
           updateUI(state);
+          // 将保存的设置同步到 content script
+          const s = getSettings();
+          sendToContent({ action: 'setRate', rate: s.rate });
+          if (s.voice) sendToContent({ action: 'setVoice', presetId: s.voice });
         })
         .catch(() => {
           showNeedRefresh('插件加载中，请刷新雪球页面后重试');
@@ -106,6 +114,52 @@
     $fulltextClose.addEventListener('click', () => {
       $fulltextPanel.style.display = 'none';
     });
+
+    // 保存设置按钮
+    $btnSave.addEventListener('click', saveNow);
+  }
+
+  // ========== 设置持久化 ==========
+
+  const SETTINGS_KEY = 'xueqiu_reader_settings';
+
+  function getSettings() {
+    return {
+      rate: parseFloat($rateSlider.value),
+      voice: $voiceOptions.querySelector('.voice-option.active')?.dataset?.voice || 'xiaoxiao',
+    };
+  }
+
+  function saveNow() {
+    chrome.storage.local.set({ [SETTINGS_KEY]: getSettings() }, () => {
+      $btnSave.classList.add('saved');
+      $saveLabel.textContent = '✓ 已保存';
+      setTimeout(() => {
+        $btnSave.classList.remove('saved');
+        $saveLabel.textContent = '保存当前设置';
+      }, 1500);
+    });
+  }
+
+  function loadSavedSettings() {
+    chrome.storage.local.get([SETTINGS_KEY], (result) => {
+      const s = result[SETTINGS_KEY];
+      if (!s) return;
+      if (s.rate) {
+        $rateSlider.value = s.rate;
+        $rateValue.textContent = s.rate.toFixed(1) + 'x';
+      }
+      if (s.voice) {
+        $voiceOptions.querySelectorAll('.voice-option').forEach(b => b.classList.remove('active'));
+        const target = $voiceOptions.querySelector(`[data-voice="${s.voice}"]`);
+        if (target) target.classList.add('active');
+      }
+    });
+  }
+
+  // 自动保存：语速/音色变动时写入 storage
+  function autoSave() {
+    chrome.storage.local.set({ [SETTINGS_KEY]: getSettings() });
   }
 
   // ========== 消息通信 ==========
@@ -306,6 +360,7 @@
     const rate = parseFloat($rateSlider.value);
     $rateValue.textContent = `${rate.toFixed(1)}x`;
     sendToContent({ action: 'setRate', rate });
+    autoSave();
   }
 
   function handleVoiceSwitch(presetId) {
@@ -315,12 +370,12 @@
     sendToContent({ action: 'setVoice', presetId }).then(response => {
       if (response && response.state) {
         updateUI(response.state);
-        // 如果切换前正在播放，提示用户
         if (wasActive && response.state.status === 'reading') {
           updateStatusBar('reading', '音色已切换');
         }
       }
     });
+    autoSave();
   }
 
   function handleSeekInput() {

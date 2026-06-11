@@ -525,6 +525,40 @@ body {
   text-align: right;
 }
 
+/* ===== 保存按钮 ===== */
+.save-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid #667eea;
+  border-radius: 10px;
+  background: #f0f4ff;
+  color: #667eea;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.save-btn:hover {
+  background: #667eea;
+  color: #fff;
+}
+
+.save-btn:active {
+  transform: scale(0.97);
+}
+
+.save-btn.saved {
+  background: #48bb78;
+  border-color: #48bb78;
+  color: #fff;
+  pointer-events: none;
+}
+
 /* ===== 停止按钮 ===== */
 .stop-btn {
   display: flex;

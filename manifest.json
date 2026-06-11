@@ -6,7 +6,8 @@
   "author": "WorkBuddy",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
     "*://*.xueqiu.com/*"
