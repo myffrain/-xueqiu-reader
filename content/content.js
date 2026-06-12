@@ -233,37 +233,27 @@
   // ========== 评论提取 ==========
 
   function extractComments() {
-    const selectors = [
-      '.comment-item', '.comment__item', '.comment-list-item',
-      '[class*="comment-item"]', '[class*="comment__item"]',
-      '.reply-item', '.reply__item',
-    ];
+    // 评论区容器
+    const container = document.querySelector(
+      '.comment-list, .comment__list, .timeline, .status-list, ' +
+      '.feed-list, [class*="comment-list"], [class*="comment__list"]'
+    );
+    if (!container) return null;
 
-    let items = [];
-    for (const sel of selectors) {
-      items = document.querySelectorAll(sel);
-      if (items.length > 0) break;
-    }
-
-    if (items.length === 0) {
-      const container = document.querySelector(
-        '.comment-list, .comment__list, [class*="comment-list"], ' +
-        '[class*="comment__list"], .reply-list, #comment'
-      );
-      if (container) {
-        items = container.querySelectorAll(
-          'li, .item, .comment, .reply, [class*="comment"], [class*="reply"]'
-        );
-      }
-    }
-
+    // 顶层评论条目
+    const items = container.querySelectorAll(
+      ':scope > div, :scope > li, :scope > .item, :scope > [class*="item"]'
+    );
     if (items.length === 0) return null;
 
     const comments = [];
+    const sysReject = ['讨论暂时受限', '评论已关闭', '暂无评论', '展开', '加载更多'];
+
     items.forEach(el => {
+      // 正文容器：精确匹配，避免 `[class*="content"]` 抓到侧边栏
       const bodyEl = el.querySelector(
-        '.comment-content, .comment__content, .reply-content, ' +
-        '.comment-text, .reply-text, .content, [class*="content"]'
+        '.comment-content, .comment-text, .content-text, ' +
+        'p, .detail, .desc, [class*="comment-content"], [class*="comment-text"]'
       );
       let text = '';
       if (bodyEl) {
@@ -273,17 +263,22 @@
       }
       if (text.length < 5) return;
 
+      // 跳过系统消息
+      if (text.length < 40 && sysReject.some(p => text.includes(p))) return;
+
       const authorEl = el.querySelector(
-        '.author, .user-name, .username, .nickname, [class*="author"], [class*="user"]'
+        '.user-name, .username, .nickname, .name, a[href*="/u/"]'
       );
       const author = authorEl ? authorEl.textContent.trim() : '';
 
-      const timeEl = el.querySelector('time, .time, .date, [class*="time"], [class*="date"]');
-      const timeStr = timeEl ? timeEl.textContent.trim() : '';
+      const timeEl = el.querySelector('time, [class*="time"], [class*="date"]');
+      let timeStr = timeEl ? timeEl.textContent.trim() : '';
+      const locEl = el.querySelector('[class*="location"], [class*="ip"]');
+      if (locEl) timeStr += '·' + locEl.textContent.trim().replace(/[·•]/g, '');
 
-      const likeEl = el.querySelector('.like, .likes, .vote, [class*="like"]');
+      const likeEl = el.querySelector('[class*="like"], [class*="vote"], [class*="up"]');
       const likes = likeEl ? parseInt(likeEl.textContent) || 0 : 0;
-      const replyEl = el.querySelector('.reply-count, [class*="reply-count"]');
+      const replyEl = el.querySelector('[class*="reply-count"], [class*="comment-count"]');
       const replies = replyEl ? parseInt(replyEl.textContent) || 0 : 0;
 
       comments.push({ text, author, timeStr, hotScore: likes + replies * 2 });
