@@ -30,6 +30,8 @@
   let totalPausedMs = 0;
   let lastProgressNotify = 0;
   let activeUtterance = null;
+  let currentMode = 'post';     // 'post' | 'comments'
+  let commentSort = 'time';     // 'time' | 'hot'
 
   // ========== 初始化 ==========
   function init() {
@@ -140,6 +142,13 @@
   // ========== 文本提取 ==========
 
   function extractContent() {
+    if (currentMode === 'comments') {
+      const result = extractComments();
+      if (result) return result;
+      // 没评论，回退到主贴
+      currentMode = 'post';
+    }
+
     const url = window.location.href;
 
     if (url.match(/xueqiu\.com\/\d+\/\d+/)) {
@@ -221,9 +230,83 @@
     return null;
   }
 
-  /**
-   * 移除雪球元数据：只删明确模式，正文毫发不伤
-   */
+  // ========== 评论提取 ==========
+
+  function extractComments() {
+    const selectors = [
+      '.comment-item', '.comment__item', '.comment-list-item',
+      '[class*="comment-item"]', '[class*="comment__item"]',
+      '.reply-item', '.reply__item',
+    ];
+
+    let items = [];
+    for (const sel of selectors) {
+      items = document.querySelectorAll(sel);
+      if (items.length > 0) break;
+    }
+
+    if (items.length === 0) {
+      const container = document.querySelector(
+        '.comment-list, .comment__list, [class*="comment-list"], ' +
+        '[class*="comment__list"], .reply-list, #comment'
+      );
+      if (container) {
+        items = container.querySelectorAll(
+          'li, .item, .comment, .reply, [class*="comment"], [class*="reply"]'
+        );
+      }
+    }
+
+    if (items.length === 0) return null;
+
+    const comments = [];
+    items.forEach(el => {
+      const bodyEl = el.querySelector(
+        '.comment-content, .comment__content, .reply-content, ' +
+        '.comment-text, .reply-text, .content, [class*="content"]'
+      );
+      let text = '';
+      if (bodyEl) {
+        text = bodyEl.textContent.trim().replace(/[\s\u00A0]+/g, ' ');
+      } else {
+        text = el.textContent.trim().replace(/[\s\u00A0]+/g, ' ');
+      }
+      if (text.length < 5) return;
+
+      const authorEl = el.querySelector(
+        '.author, .user-name, .username, .nickname, [class*="author"], [class*="user"]'
+      );
+      const author = authorEl ? authorEl.textContent.trim() : '';
+
+      const timeEl = el.querySelector('time, .time, .date, [class*="time"], [class*="date"]');
+      const timeStr = timeEl ? timeEl.textContent.trim() : '';
+
+      const likeEl = el.querySelector('.like, .likes, .vote, [class*="like"]');
+      const likes = likeEl ? parseInt(likeEl.textContent) || 0 : 0;
+      const replyEl = el.querySelector('.reply-count, [class*="reply-count"]');
+      const replies = replyEl ? parseInt(replyEl.textContent) || 0 : 0;
+
+      comments.push({ text, author, timeStr, hotScore: likes + replies * 2 });
+    });
+
+    if (comments.length === 0) return null;
+
+    if (commentSort === 'hot') {
+      comments.sort((a, b) => b.hotScore - a.hotScore);
+    }
+
+    const parts = comments.map((c, i) => {
+      let prefix = `第${i + 1}条`;
+      if (c.author) prefix += `，${c.author}`;
+      if (c.timeStr) prefix += `，${c.timeStr}`;
+      return prefix + '：' + c.text;
+    });
+
+    const title = document.title + ' - 评论区';
+    return { text: parts.join('\n\n'), title, type: 'comments', count: comments.length };
+  }
+
+  /** 移除雪球元数据 */
   function cleanPrefix(text) {
     // 1. 文本级：删除 "来源：雪球App，作者：xxx，(URL)" 模式（可能嵌在行内）
     text = text.replace(
@@ -423,6 +506,9 @@
       text: fullText || content.text,
       textPreview: (fullText || content.text).substring(0, 200),
       contentType: contentType || content.type,
+      mode: currentMode,
+      commentSort: commentSort,
+      commentCount: content.count || 0,
       progress: Math.min(100, Math.max(0, progress)),
       rate: speechRate,
       pitch: speechPitch,
@@ -458,6 +544,16 @@
       case 'seekTo': seekTo(msg.percent); send({ success: true, state: getState() }); break;
       case 'setVoice': setVoiceByPreset(msg.presetId); send({ success: true, state: getState() }); break;
       case 'getVoicePresets': send({ presets: getAvailableVoicePresets(), currentId: getCurrentPresetId() }); break;
+      case 'switchMode':
+        stopReading(true);
+        currentMode = msg.mode;
+        commentSort = msg.sort || commentSort;
+        send({ success: true, state: getState() });
+        break;
+      case 'setCommentSort':
+        commentSort = msg.sort;
+        send({ success: true, state: getState() });
+        break;
     }
     return true;
   });

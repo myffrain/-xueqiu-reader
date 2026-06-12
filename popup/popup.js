@@ -34,6 +34,10 @@
   const $fulltextClose = document.getElementById('fulltextClose');
   const $btnSave = document.getElementById('btnSave');
   const $saveLabel = document.getElementById('saveLabel');
+  const $modePost = document.getElementById('modePost');
+  const $modeComments = document.getElementById('modeComments');
+  const $sortSection = document.getElementById('sortSection');
+  const $sortSelect = document.getElementById('sortSelect');
 
   let currentState = null;
   let activeTabId = null;
@@ -117,6 +121,11 @@
 
     // 保存设置按钮
     $btnSave.addEventListener('click', saveNow);
+
+    // 主贴/评论模式切换
+    $modePost.addEventListener('click', () => switchMode('post'));
+    $modeComments.addEventListener('click', () => switchMode('comments'));
+    $sortSelect.addEventListener('change', handleSortChange);
   }
 
   // ========== 设置持久化 ==========
@@ -127,6 +136,8 @@
     return {
       rate: parseFloat($rateSlider.value),
       voice: $voiceOptions.querySelector('.voice-option.active')?.dataset?.voice || 'xiaoxiao',
+      mode: currentState?.mode || 'post',
+      commentSort: $sortSelect.value,
     };
   }
 
@@ -154,12 +165,40 @@
         const target = $voiceOptions.querySelector(`[data-voice="${s.voice}"]`);
         if (target) target.classList.add('active');
       }
+      if (s.commentSort) $sortSelect.value = s.commentSort;
     });
   }
 
   // 自动保存：语速/音色变动时写入 storage
   function autoSave() {
     chrome.storage.local.set({ [SETTINGS_KEY]: getSettings() });
+  }
+
+  // ========== 模式切换 ==========
+
+  function switchMode(mode) {
+    if (currentState?.status === 'reading' || currentState?.status === 'paused') {
+      sendToContent({ action: 'stop' });
+    }
+    const sort = $sortSelect.value;
+    sendToContent({ action: 'switchMode', mode, sort }).then(() => {
+      // mode 切换后 refresh state
+      sendToContent({ action: 'getState' }).then(updateUI);
+    });
+  }
+
+  function handleSortChange() {
+    const sort = $sortSelect.value;
+    sendToContent({ action: 'setCommentSort', sort });
+    if (currentState?.mode === 'comments') {
+      sendToContent({ action: 'getState' }).then(updateUI);
+    }
+  }
+
+  function updateModeButtons(mode) {
+    $modePost.classList.toggle('active', mode === 'post');
+    $modeComments.classList.toggle('active', mode === 'comments');
+    $sortSection.style.display = mode === 'comments' ? 'block' : 'none';
   }
 
   // ========== 消息通信 ==========
@@ -188,7 +227,13 @@
     currentState = state;
 
     const { status, title, textPreview, contentType, progress, rate, text,
-      sentenceIndex, totalSentences, hasContent, currentVoiceId, voicePresets } = state;
+      sentenceIndex, totalSentences, hasContent, currentVoiceId, voicePresets,
+      mode, commentSort, commentCount } = state;
+
+    // 更新模式按钮
+    const actualMode = mode || 'post';
+    updateModeButtons(actualMode);
+    if (commentSort) $sortSelect.value = commentSort;
 
     // 缓存完整文本
     if (text) fullTextCache = text;
@@ -211,9 +256,14 @@
     $contentExpand.style.display = text ? 'block' : 'none';
 
     // 内容类型标识
-    $contentTypeBadge.textContent = contentType === 'article' ? '长文' :
-      contentType === 'discussion' ? '讨论区' : '内容';
-    $contentTypeBadge.className = `content-type-badge ${contentType || 'unknown'}`;
+    if (actualMode === 'comments') {
+      $contentTypeBadge.textContent = `评论 (${commentCount || 0}条)`;
+      $contentTypeBadge.className = 'content-type-badge discussion';
+    } else {
+      $contentTypeBadge.textContent = contentType === 'article' ? '长文' :
+        contentType === 'discussion' ? '讨论区' : '内容';
+      $contentTypeBadge.className = `content-type-badge ${contentType || 'unknown'}`;
+    }
 
     // 标题和预览
     $contentTitle.textContent = title || '（无标题）';

@@ -20,6 +20,18 @@
       <span class="status-text" id="statusText">就绪</span>
     </div>
 
+    <!-- 主贴/评论模式切换 -->
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="post" id="modePost">📝 主贴</button>
+      <button class="mode-btn" data-mode="comments" id="modeComments">💬 评论</button>
+      <div class="sort-section" id="sortSection" style="display:none">
+        <select class="sort-select" id="sortSelect">
+          <option value="time">最早</option>
+          <option value="hot">最热</option>
+        </select>
+      </div>
+    </div>
+
     <!-- 内容预览区（点击查看全文） -->
     <div class="content-section" id="contentSection">
       <div class="content-type-badge" id="contentTypeBadge"></div>
